@@ -27,8 +27,28 @@ class MainActivity : AppCompatActivity() {
     private var currentSheet = "العملاء"
     private var currentHeaders = listOf<String>()
     private var selectedRecordId: Int? = null
-    private var selectedRowView: TableRow? = null
-    private var currentRecordsList = listOf<AccountingRecord>()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        dbHelper = DatabaseHelper(this)
+        initViews(); setupSpinners(); setupButtons(); setupAutoDateListeners()
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 101)
+        }
+    }
+
+    private fun initViews() {
+        txtInputs = listOf(findViewById(R.id.txt1), findViewById(R.id.txt2), findViewById(R.id.txt3), findViewById(R.id.txt4), findViewById(R.id.txt5), findViewById(R.id.txt6))
+        lblHeaders = listOf(findViewById(R.id.txt7), findViewById(R.id.txt8), findViewById(R.id.txt9), findViewById(R.id.txt10), findViewById(R.id.txt11), findViewById(R.id.txt12))
+        txtMonthTitle1 = findViewById(R.id.txt13); txtMonthTitle2 = findViewById(R.id.txt14)
+        txtMonthVal1 = findViewById(R.id.txt15); txtMonthVal2 = findViewById(R.id.txt16)
+        txtYearVal1 = findViewById(R.id.txt18); txtYearVal2 = findViewById(R.id.txt19)
+        txtYearTitle1 = findViewById(R.id.txt20); txtYearTitle2 = findViewById(R.id.txt21)
+        tableRecords = findViewById(R.id.tableRecords)
+    }
+
+
+    private var selectedRowView: TableRow? = null    private var currentRecordsList = listOf<AccountingRecord>()
     private fun setupAutoDateListeners() {
         val w = object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
