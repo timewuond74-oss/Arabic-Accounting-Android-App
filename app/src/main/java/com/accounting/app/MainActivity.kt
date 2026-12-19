@@ -121,4 +121,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun clearFields() { txtInputs.forEach { it.text.clear() }; selectedRecordId = null; selectedRowView = null }
+    private fun updateSheetHeaders(s: String) {
+        currentSheet = s; clearFields()
+        currentHeaders = when (s) {
+            "العملاء" -> listOf("اسم العميل", "رقم هاتف العميل", "عنوان العميل", "دائن", "مديون", "ملاحظات")
+            "المصروفات" -> listOf("التاريخ", "المشتروات", "مبلغ المشتروات", "المدفوعات", "مبلغ المدفوعات", "اجمالي اليوم")
+            "الحركة اليومية" -> listOf("التاريخ", "المبالغ الواردة", "جهة التوريد", "المبالغ المنصرفة", "الجهة المستفيدة", "المتبقي")
+            "الديزل", "البترول" -> listOf("التاريخ", "الكمية المستلمة", "الكمية المنصرفة", "الجهة المستفيدة", "رقم القيد", "اجمالي المتبقي")
+            "الايداع والسحب" -> listOf("التاريخ", "البنك/الصرافة", "مبلغ الايداع", "مبلغ السحب", "الرصيد", "ملاحظات")
+            else -> listOf("", "", "", "", "", "")
+        }
+        for (i in 0..5) lblHeaders[i].text = currentHeaders[i]
+        val t = when (s) {
+            "العملاء" -> Pair("إجمالي الدائن", "إجمالي المديون")
+            "المصروفات" -> Pair("إجمالي المشتروات", "إجمالي المدفوعات")
+            "الحركة اليومية" -> Pair("إجمالي الوارد", "إجمالي المنصرف")
+            "الديزل", "البترول" -> Pair("إجمالي المستلم", "إجمالي المنصرف")
+            "الايداع والسحب" -> Pair("إجمالي الإيداع", "إجمالي السحب")
+            else -> Pair("الإجمالي 1", "الإجمالي 2")
+        }
+        txtMonthTitle1.text = "${t.first} (شهري)"; txtMonthTitle2.text = "${t.second} (شهري)"
+        txtYearTitle1.text = "${t.first} (سنوي)"; txtYearTitle2.text = "${t.second} (سنوي)"
+        recalculateSheetAndRefresh()
+    }
 }
+
