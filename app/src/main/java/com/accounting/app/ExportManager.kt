@@ -26,7 +26,7 @@ import java.util.Locale
 import kotlin.math.max
 
 object ExportManager {
-    private const val PAGE_W = 842          // A4 أفقي (نقطة)
+    private const val PAGE_W = 842
     private const val PAGE_H = 595
     private const val MARGIN = 28f
     private const val PAD_H = 6f
@@ -187,14 +187,13 @@ object ExportManager {
     }
 
     private fun fileName(sheet: String): String {
-        val safe = sheet.replace(Regex("[\\/:*?"<>|\s]+"), "_")
+        val safe = sheet.replace(Regex("[\\\\/:*?\"<>|\\s]+"), "_")
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ENGLISH).format(Date())
         return "${safe}_$stamp.pdf"
     }
 
     private fun save(ctx: Context, doc: PdfDocument, name: String): String {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // محاولة الحفظ في المجلد الرئيسي للهاتف باسم التطبيق عبر MediaStore
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                 put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
@@ -205,7 +204,6 @@ object ExportManager {
             val uri = try {
                 cr.insert(MediaStore.Files.getContentUri("external"), values)
             } catch (e: Exception) {
-                // مسار احتياطي داخل Documents/سجل الحسابات الالكتروني في حال قيود النظام
                 values.put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOCUMENTS}/$APP_FOLDER_NAME")
                 cr.insert(MediaStore.Files.getContentUri("external"), values)
             } ?: throw java.io.IOException("تعذر إنشاء الملف")
