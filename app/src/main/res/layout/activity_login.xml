@@ -44,4 +44,15 @@
         android:textSize="18sp"
         android:backgroundTint="#1A237E"
         android:textColor="#FFFFFF"/>
+
+    <TextView
+        android:id="@+id/tvChangePassword"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="تغيير كلمة المرور"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:textColor="#1A237E"
+        android:padding="12dp"
+        android:layout_marginTop="16dp"/>
 </LinearLayout>
