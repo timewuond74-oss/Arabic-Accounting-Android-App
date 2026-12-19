@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://android.com" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="24dp" android:background="#F5F7FA" android:layoutDirection="rtl">
+<LinearLayout xmlns:android="http://android.comapk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="24dp" android:background="#F5F7FA" android:layoutDirection="rtl">
     <ImageView android:layout_width="90dp" android:layout_height="90dp" android:src="@drawable/ic_app_logo" android:layout_marginBottom="16dp" android:contentDescription="شعار التطبيق"/>
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="النظام المحاسبي المتكامل" android:textSize="24sp" android:textStyle="bold" android:textColor="#1A237E" android:layout_marginBottom="28dp"/>
     <EditText android:id="@+id/etUsername" android:layout_width="match_parent" android:layout_height="50dp" android:hint="اسم المستخدم (admin)" android:background="@android:drawable/edit_text" android:padding="12dp" android:layout_marginBottom="16dp"/>
