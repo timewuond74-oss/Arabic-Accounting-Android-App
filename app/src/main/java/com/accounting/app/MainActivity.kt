@@ -1,0 +1,214 @@
+package com.accounting.app
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Build
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import java.util.*
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var txtInputs: List<EditText>
+    private lateinit var lblHeaders: List<TextView>
+    private lateinit var txtMonthTitle1: TextView; private lateinit var txtMonthTitle2: TextView
+    private lateinit var txtMonthVal1: EditText; private lateinit var txtMonthVal2: EditText
+    private lateinit var txtYearVal1: EditText; private lateinit var txtYearVal2: EditText
+    private lateinit var txtYearTitle1: TextView; private lateinit var txtYearTitle2: TextView
+    private lateinit var tableRecords: TableLayout
+    private lateinit var dbHelper: DatabaseHelper
+    private var currentSheet = "العملاء"
+    private var currentHeaders = listOf<String>()
+    private var selectedRecordId: Int? = null
+    private var selectedRowView: TableRow? = null
+    private var currentRecordsList = listOf<AccountingRecord>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        dbHelper = DatabaseHelper(this)
+        initViews(); setupSpinners(); setupButtons(); setupAutoDateListeners()
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 101)
+        }
+    }
+
+    private fun initViews() {
+        txtInputs = listOf(findViewById(R.id.txt1), findViewById(R.id.txt2), findViewById(R.id.txt3), findViewById(R.id.txt4), findViewById(R.id.txt5), findViewById(R.id.txt6))
+        lblHeaders = listOf(findViewById(R.id.txt7), findViewById(R.id.txt8), findViewById(R.id.txt9), findViewById(R.id.txt10), findViewById(R.id.txt11), findViewById(R.id.txt12))
+        txtMonthTitle1 = findViewById(R.id.txt13); txtMonthTitle2 = findViewById(R.id.txt14)
+        txtMonthVal1 = findViewById(R.id.txt15); txtMonthVal2 = findViewById(R.id.txt16)
+        txtYearVal1 = findViewById(R.id.txt18); txtYearVal2 = findViewById(R.id.txt19)
+        txtYearTitle1 = findViewById(R.id.txt20); txtYearTitle2 = findViewById(R.id.txt21)
+        tableRecords = findViewById(R.id.tableRecords)
+    }
+
+    private fun setupAutoDateListeners() {
+        val w = object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) {
+                val d = AccountingEngine.getAutoDate(currentSheet, txtInputs[0].text.toString(), txtInputs[1].text.toString(), txtInputs[2].text.toString())
+                if (d.isNotEmpty() && txtInputs[0].text.toString() != d) txtInputs[0].setText(d)
+            }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        }
+        txtInputs[1].addTextChangedListener(w); txtInputs[2].addTextChangedListener(w)
+    }
+
+    private fun currentInputsRecord(id: Int = 0) = AccountingRecord(
+        id = id, sheetType = currentSheet,
+        col1 = txtInputs[0].text.toString().trim(), col2 = txtInputs[1].text.toString().trim(),
+        col3 = txtInputs[2].text.toString().trim(), col4 = txtInputs[3].text.toString().trim(),
+        col5 = txtInputs[4].text.toString().trim(), col6 = txtInputs[5].text.toString().trim()
+    )
+
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+
+    private fun setupButtons() {
+        findViewById<Button>(R.id.btnAdd).setOnClickListener {
+            if (txtInputs.all { it.text.toString().isBlank() }) {
+                toast("أدخل بيانات السجل أولاً")
+                return@setOnClickListener
+            }
+            dbHelper.insertRecord(currentInputsRecord())
+            clearFields(); recalculateSheetAndRefresh(); toast("تمت الإضافة بنجاح")
+        }
+        findViewById<Button>(R.id.btnEdit).setOnClickListener {
+            val id = selectedRecordId
+            if (id == null) {
+                toast("اضغط على صف في الجدول أولاً")
+                return@setOnClickListener
+            }
+            dbHelper.updateRecord(currentInputsRecord(id))
+            clearFields(); recalculateSheetAndRefresh(); toast("تم التعديل بنجاح")
+        }
+        findViewById<Button>(R.id.btnDelete).setOnClickListener {
+            val id = selectedRecordId
+            if (id == null) {
+                toast("اضغط على صف في الجدول أولاً")
+                return@setOnClickListener
+            }
+            dbHelper.deleteRecord(id); clearFields(); recalculateSheetAndRefresh(); toast("تم الحذف بنجاح")
+        }
+        findViewById<Button>(R.id.btnSearch).setOnClickListener { refreshTableAndTotals(findViewById<EditText>(R.id.etSearch).text.toString().trim()) }
+        findViewById<Button>(R.id.btnClear).setOnClickListener { clearFields(); findViewById<EditText>(R.id.etSearch).text.clear(); refreshTableAndTotals() }
+        findViewById<Button>(R.id.btnExportPdf).setOnClickListener { ExportManager.exportToPdf(this, currentSheet, currentHeaders, currentRecordsList) }
+    }
+
+    private fun setupSpinners() {
+        val sheets = arrayOf("العملاء", "المصروفات", "الحركة اليومية", "الديزل", "البترول", "الايداع والسحب")
+        val months = arrayOf("01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12")
+        val years = arrayOf("2025", "2026", "2027", "2028", "2029", "2030")
+        val cmbSheets = findViewById<Spinner>(R.id.cmbSheets); val cmbMonth = findViewById<Spinner>(R.id.cmbMonth); val cmbYear = findViewById<Spinner>(R.id.cmbYear)
+        cmbSheets.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, sheets)
+        cmbMonth.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, months)
+        cmbYear.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, years)
+        val cal = Calendar.getInstance(); cmbMonth.setSelection(cal.get(Calendar.MONTH))
+        val yIdx = years.indexOf(cal.get(Calendar.YEAR).toString()); if (yIdx >= 0) cmbYear.setSelection(yIdx)
+        cmbSheets.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                // الاستدعاء الأول التلقائي (نفس الورقة) يُتجاهل لأننا نهيّئها صراحةً أدناه
+                if (sheets[pos] != currentSheet) updateSheetHeaders(sheets[pos])
+            }
+            override fun onNothingSelected(p: AdapterView<*>?) {}
+        }
+        val dL = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { refreshTableAndTotals() }
+            override fun onNothingSelected(p: AdapterView<*>?) {}
+        }
+        cmbMonth.onItemSelectedListener = dL; cmbYear.onItemSelectedListener = dL
+        // تهيئة الورقة الافتراضية فوراً حتى لا تبقى العناوين فارغة قبل أول اختيار
+        updateSheetHeaders(currentSheet)
+    }
+
+    private fun recalculateSheetAndRefresh() {
+        val recalculated = AccountingEngine.recalculateAllRecords(currentSheet, dbHelper.getRecordsBySheet(currentSheet, "").reversed())
+        for (rec in recalculated) dbHelper.updateRecord(rec)
+        refreshTableAndTotals(findViewById<EditText>(R.id.etSearch).text.toString().trim())
+    }
+
+    private fun refreshTableAndTotals(q: String = "") {
+        currentRecordsList = dbHelper.getRecordsBySheet(currentSheet, q)
+        buildTableUI(currentRecordsList)
+        val all = dbHelper.getRecordsBySheet(currentSheet, "")
+        val y = findViewById<Spinner>(R.id.cmbYear).selectedItem?.toString() ?: "2026"
+        val m = findViewById<Spinner>(R.id.cmbMonth).selectedItem?.toString() ?: "01"
+        // الإجمالي الشهري: نفلتر سجلات الشهر والسنة المختارين بأنفسنا (التاريخ في العمود الأول)،
+        // ثم نمررها لنفس دالة الحساب المستخدمة للإجمالي السنوي. ورقة العملاء بلا تواريخ فتُحسب كلها.
+        val monthRecords = if (currentSheet == "العملاء") all else all.filter { matchesMonthYear(it.col1, m, y) }
+        val mTot = AccountingEngine.calculateTotals(currentSheet, monthRecords, y)
+        txtMonthVal1.setText(String.format(Locale.ENGLISH, "%.2f", mTot.first)); txtMonthVal2.setText(String.format(Locale.ENGLISH, "%.2f", mTot.second))
+        val yTot = AccountingEngine.calculateTotals(currentSheet, all, y)
+        txtYearVal1.setText(String.format(Locale.ENGLISH, "%.2f", yTot.first)); txtYearVal2.setText(String.format(Locale.ENGLISH, "%.2f", yTot.second))
+    }
+
+    /** يطابق تاريخاً بصيغة yyyy-MM-dd أو dd/MM/yyyy (أو بأرقام عربية): الشهر هو الجزء الأوسط والسنة هي الجزء من 4 أرقام. */
+    private fun matchesMonthYear(date: String, month: String, year: String): Boolean {
+        val ascii = date.map { c ->
+            when (c) {
+                in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+                in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
+                else -> c
+            }
+        }.joinToString("")
+        val parts = Regex("[0-9]+").findAll(ascii).map { it.value }.toList()
+        if (parts.size < 3) return false
+        val y = parts.firstOrNull { it.length == 4 } ?: return false
+        return y == year && parts[1].toIntOrNull() == month.toIntOrNull()
+    }
+
+    private fun rowBackground(idx: Int) = if (idx % 2 == 0) Color.WHITE else Color.parseColor("#F5F7FA")
+
+    private fun buildTableUI(records: List<AccountingRecord>) {
+        tableRecords.removeAllViews(); selectedRowView = null
+        val hRow = TableRow(this).apply { setBackgroundColor(Color.parseColor("#1A237E")) }
+        for (h in currentHeaders) hRow.addView(TextView(this).apply { text = h; setTextColor(Color.WHITE); setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setPadding(24, 18, 24, 18); textSize = 14f })
+        tableRecords.addView(hRow)
+        records.forEachIndexed { idx, rec ->
+            val row = TableRow(this)
+            row.tag = idx
+            row.setBackgroundColor(rowBackground(idx))
+            row.setOnClickListener {
+                selectedRowView?.let { prev -> prev.setBackgroundColor(rowBackground(prev.tag as? Int ?: 0)) }
+                row.setBackgroundColor(Color.parseColor("#BBDEFB")); selectedRowView = row; selectedRecordId = rec.id
+                txtInputs[0].setText(rec.col1); txtInputs[1].setText(rec.col2); txtInputs[2].setText(rec.col3); txtInputs[3].setText(rec.col4); txtInputs[4].setText(rec.col5); txtInputs[5].setText(rec.col6)
+            }
+            for (v in listOf(rec.col1, rec.col2, rec.col3, rec.col4, rec.col5, rec.col6)) row.addView(TextView(this).apply { text = if (v.isEmpty()) "-" else v; setTextColor(Color.BLACK); gravity = Gravity.CENTER; setPadding(24, 16, 24, 16); textSize = 13f })
+            tableRecords.addView(row)
+            tableRecords.addView(View(this).apply { layoutParams = TableLayout.LayoutParams(TableLayout.LayoutParams.MATCH_PARENT, 2); setBackgroundColor(Color.parseColor("#E0E0E0")) })
+        }
+    }
+
+    private fun clearFields() { txtInputs.forEach { it.text.clear() }; selectedRecordId = null; selectedRowView = null }
+
+    private fun updateSheetHeaders(s: String) {
+        currentSheet = s; clearFields()
+        currentHeaders = when (s) {
+            "العملاء" -> listOf("اسم العميل", "رقم هاتف العميل", "عنوان العميل", "دائن", "مديون", "ملاحظات")
+            "المصروفات" -> listOf("التاريخ", "المشتروات", "مبلغ المشتروات", "المدفوعات", "مبلغ المدفوعات", "اجمالي اليوم")
+            "الحركة اليومية" -> listOf("التاريخ", "المبالغ الواردة", "جهة التوريد", "المبالغ المنصرفة", "الجهة المستفيدة", "المتبقي")
+            "الديزل", "البترول" -> listOf("التاريخ", "الكمية المستلمة", "الكمية المنصرفة", "الجهة المستفيدة", "رقم القيد", "اجمالي المتبقي")
+            "الايداع والسحب" -> listOf("التاريخ", "البنك/الصرافة", "مبلغ الايداع", "مبلغ السحب", "الرصيد", "ملاحظات")
+            else -> listOf("", "", "", "", "", "")
+        }
+        for (i in 0..5) lblHeaders[i].text = currentHeaders[i]
+        val t = when (s) {
+            "العملاء" -> Pair("إجمالي الدائن", "إجمالي المديون")
+            "المصروفات" -> Pair("إجمالي المشتروات", "إجمالي المدفوعات")
+            "الحركة اليومية" -> Pair("إجمالي الوارد", "إجمالي المنصرف")
+            "الديزل", "البترول" -> Pair("إجمالي المستلم", "إجمالي المنصرف")
+            "الايداع والسحب" -> Pair("إجمالي الإيداع", "إجمالي السحب")
+            else -> Pair("الإجمالي 1", "الإجمالي 2")
+        }
+        txtMonthTitle1.text = "${t.first} (شهري)"; txtMonthTitle2.text = "${t.second} (شهري)"
+        txtYearTitle1.text = "${t.first} (سنوي)"; txtYearTitle2.text = "${t.second} (سنوي)"
+        recalculateSheetAndRefresh()
+    }
+}
