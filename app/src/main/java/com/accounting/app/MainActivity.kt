@@ -349,3 +349,96 @@ class MainActivity : AppCompatActivity() {
 
     private fun clearFields() { txtInputs.forEach { it.text.clear() }; selectedRecordId = null; selectedRowView = null }
 }
+    private fun setupAutoDateListeners() {
+        val w = object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) {
+                val d = AccountingEngine.getAutoDate(currentSheet, txtInputs[0].text.toString(), txtInputs[1].text.toString(), txtInputs[2].text.toString())
+                if (d.isNotEmpty() && txtInputs[0].text.toString() != d) txtInputs[0].setText(d)
+            }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        }
+        txtInputs[1].addTextChangedListener(w); txtInputs[2].addTextChangedListener(w)
+    }
+
+    private fun setupButtons() {
+        findViewById<Button>(R.id.btnAdd).setOnClickListener {
+            dbHelper.insertRecord(AccountingRecord(sheetType = currentSheet, col1 = txtInputs[0].text.toString().trim(), col2 = txtInputs[1].text.toString().trim(), col3 = txtInputs[2].text.toString().trim(), col4 = txtInputs[3].text.toString().trim(), col5 = txtInputs[4].text.toString().trim(), col6 = txtInputs[5].text.toString().trim()))
+            clearFields(); recalculateSheetAndRefresh(); Toast.makeText(this, "تمت الإضافة بنجاح", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnEdit).setOnClickListener {
+            val id = selectedRecordId ?: return@setOnClickListener Toast.makeText(this, "اضغط على صف في الجدول أولاً", Toast.LENGTH_SHORT).show()
+            dbHelper.updateRecord(AccountingRecord(id = id, sheetType = currentSheet, col1 = txtInputs[0].text.toString().trim(), col2 = txtInputs[1].text.toString().trim(), col3 = txtInputs[2].text.toString().trim(), col4 = txtInputs[3].text.toString().trim(), col5 = txtInputs[4].text.toString().trim(), col6 = txtInputs[5].text.toString().trim()))
+            clearFields(); recalculateSheetAndRefresh(); Toast.makeText(this, "تم التعديل بنجاح", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnDelete).setOnClickListener {
+            val id = selectedRecordId ?: return@setOnClickListener Toast.makeText(this, "اضغط على صف في الجدول أولاً", Toast.LENGTH_SHORT).show()
+            dbHelper.deleteRecord(id); clearFields(); recalculateSheetAndRefresh(); Toast.makeText(this, "تم الحذف بنجاح", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnSearch).setOnClickListener { refreshTableAndTotals(findViewById<EditText>(R.id.etSearch).text.toString().trim()) }
+        findViewById<Button>(R.id.btnClear).setOnClickListener { clearFields(); findViewById<EditText>(R.id.etSearch).text.clear(); refreshTableAndTotals() }
+        findViewById<Button>(R.id.btnExportPdf).setOnClickListener { ExportManager.exportToPdf(this, currentSheet, currentHeaders, currentRecordsList) }
+    }
+
+    private fun setupSpinners() {
+        val sheets = arrayOf("العملاء", "المصروفات", "الحركة اليومية", "الديزل", "البترول", "الايداع والسحب")
+        val months = arrayOf("01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12")
+        val years = arrayOf("2025", "2026", "2027", "2028", "2029", "2030")
+        val cmbSheets = findViewById<Spinner>(R.id.cmbSheets); val cmbMonth = findViewById<Spinner>(R.id.cmbMonth); val cmbYear = findViewById<Spinner>(R.id.cmbYear)
+        cmbSheets.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, sheets)
+        cmbMonth.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, months)
+        cmbYear.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, years)
+        val cal = Calendar.getInstance(); cmbMonth.setSelection(cal.get(Calendar.MONTH))
+        val yIdx = years.indexOf(cal.get(Calendar.YEAR).toString()); if (yIdx >= 0) cmbYear.setSelection(yIdx)
+        cmbSheets.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { updateSheetHeaders(sheets[pos]) }
+            override fun onNothingSelected(p: AdapterView<*>?) {}
+        }
+        val dL = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { refreshTableAndTotals() }
+            override fun onNothingSelected(p: AdapterView<*>?) {}
+        }
+        cmbMonth.onItemSelectedListener = dL; cmbYear.onItemSelectedListener = dL
+    }
+
+    private fun recalculateSheetAndRefresh() {
+        val recalculated = AccountingEngine.recalculateAllRecords(currentSheet, dbHelper.getRecordsBySheet(currentSheet, "").reversed())
+        for (rec in recalculated) dbHelper.updateRecord(rec)
+        refreshTableAndTotals(findViewById<EditText>(R.id.etSearch).text.toString().trim())
+    }
+
+    private fun refreshTableAndTotals(q: String = "") {
+        currentRecordsList = dbHelper.getRecordsBySheet(currentSheet, q)
+        buildTableUI(currentRecordsList)
+        val all = dbHelper.getRecordsBySheet(currentSheet, "")
+        val y = findViewById<Spinner>(R.id.cmbYear).selectedItem?.toString() ?: "2026"
+        val m = findViewById<Spinner>(R.id.cmbMonth).selectedItem?.toString() ?: "01"
+        val mTot = AccountingEngine.calculateTotals(currentSheet, all, "-")
+        txtMonthVal1.setText(String.format(Locale.ENGLISH, "%.2f", mTot.first)); txtMonthVal2.setText(String.format(Locale.ENGLISH, "%.2f", mTot.second))
+        val yTot = AccountingEngine.calculateTotals(currentSheet, all, y)
+        txtYearVal1.setText(String.format(Locale.ENGLISH, "%.2f", yTot.first)); txtYearVal2.setText(String.format(Locale.ENGLISH, "%.2f", yTot.second))
+    }
+
+    private fun buildTableUI(records: List<AccountingRecord>) {
+        tableRecords.removeAllViews(); selectedRowView = null
+        val hRow = TableRow(this).apply { setBackgroundColor(Color.parseColor("#1A237E")) }
+        for (h in currentHeaders) hRow.addView(TextView(this).apply { text = h; setTextColor(Color.WHITE); setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setPadding(24, 18, 24, 18); textSize = 14f })
+        tableRecords.addView(hRow)
+        records.forEachIndexed { idx, rec ->
+            val row = TableRow(this).apply {
+                setBackgroundColor(if (idx % 2 == 0) Color.WHITE else Color.parseColor("#F5F7FA"))
+                setOnClickListener {
+                    selectedRowView?.setBackgroundColor(if ((selectedRowView?.tag as? Int ?: 0) % 2 == 0) Color.WHITE else Color.parseColor("#F5F7FA"))
+                    setBackgroundColor(Color.parseColor("#BBDEFB")); selectedRowView = this; selectedRecordId = rec.id
+                    txtInputs[0].setText(rec.col1); txtInputs[1].setText(rec.col2); txtInputs[2].setText(rec.col3); txtInputs[3].setText(rec.col4); txtInputs[4].setText(rec.col5); txtInputs[5].setText(rec.col6)
+                }
+            }
+            row.tag = idx
+            for (v in listOf(rec.col1, rec.col2, rec.col3, rec.col4, rec.col5, rec.col6)) row.addView(TextView(this).apply { text = if (v.isEmpty()) "-" else v; setTextColor(Color.BLACK); gravity = Gravity.CENTER; setPadding(24, 16, 24, 16); textSize = 13f })
+            tableRecords.addView(row)
+            tableRecords.addView(View(this).apply { layoutParams = TableLayout.LayoutParams(TableLayout.LayoutParams.MATCH_PARENT, 2); setBackgroundColor(Color.parseColor("#E0E0E0")) })
+        }
+    }
+
+    private fun clearFields() { txtInputs.forEach { it.text.clear() }; selectedRecordId = null; selectedRowView = null }
+}
