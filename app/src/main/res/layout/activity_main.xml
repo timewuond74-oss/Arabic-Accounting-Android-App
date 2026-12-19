@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F0F2F5"
+    android:layoutDirection="rtl">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:text="اختر الشيت (ComboBox 1):"
+            android:textStyle="bold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
+        <Spinner
+            android:id="@+id/cmbSheets"
+            android:layout_width="match_parent"
+            android:layout_height="45dp"
+            android:background="@android:drawable/btn_dropdown"
+            android:layout_marginBottom="10dp"/>
+
+        <GridLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="2"
+            android:useDefaultMargins="true">
+
+            <TextView android:id="@+id/txt7" android:text="عمود 1" android:textStyle="bold" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <TextView android:id="@+id/txt8" android:text="عمود 2" android:textStyle="bold" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <EditText android:id="@+id/txt1" android:layout_width="0dp" android:layout_columnWeight="1" android:background="@android:drawable/edit_text"/>
+            <EditText android:id="@+id/txt2" android:layout_width="0dp" android:layout_columnWeight="1" android:background="@android:drawable/edit_text"/>
+
+            <TextView android:id="@+id/txt9" android:text="عمود 3" android:textStyle="bold" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <TextView android:id="@+id/txt10" android:text="عمود 4" android:textStyle="bold" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <EditText android:id="@+id/txt3" android:layout_width="0dp" android:layout_columnWeight="1" android:background="@android:drawable/edit_text"/>
+            <EditText android:id="@+id/txt4" android:layout_width="0dp" android:layout_columnWeight="1" android:background="@android:drawable/edit_text"/>
+
+            <TextView android:id="@+id/txt11" android:text="عمود 5" android:textStyle="bold" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <TextView android:id="@+id/txt12" android:text="عمود 6" android:textStyle="bold" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <EditText android:id="@+id/txt5" android:layout_width="0dp" android:layout_columnWeight="1" android:background="@android:drawable/edit_text"/>
+            <EditText android:id="@+id/txt6" android:layout_width="0dp" android:layout_columnWeight="1" android:background="@android:drawable/edit_text"/>
+        </GridLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+            <Button android:id="@+id/btnAdd" android:text="إضافة" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:backgroundTint="#2E7D32" android:textColor="#FFF"/>
+            <Button android:id="@+id/btnEdit" android:text="تعديل" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:backgroundTint="#F57C00" android:textColor="#FFF"/>
+            <Button android:id="@+id/btnDelete" android:text="حذف" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:backgroundTint="#C62828" android:textColor="#FFF"/>
+            <Button android:id="@+id/btnClear" android:text="مسح" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:backgroundTint="#546E7A" android:textColor="#FFF"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="6dp">
+            <EditText android:id="@+id/etSearch" android:hint="ابحث هنا..." android:layout_weight="3" android:layout_width="0dp" android:layout_height="45dp" android:background="@android:drawable/edit_text"/>
+            <Button android:id="@+id/btnSearch" android:text="بحث" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="10dp">
+            <TextView android:text="الشهر:" android:layout_gravity="center" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <Spinner android:id="@+id/cmbMonth" android:layout_weight="1" android:layout_width="0dp" android:layout_height="40dp"/>
+            <TextView android:text="السنة:" android:layout_gravity="center" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <Spinner android:id="@+id/cmbYear" android:layout_weight="1" android:layout_width="0dp" android:layout_height="40dp"/>
+        </LinearLayout>
+
+        <GridLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="2"
+            android:background="#E3F2FD"
+            android:padding="8dp"
+            android:layout_marginTop="6dp">
+            <TextView android:id="@+id/txt13" android:text="إجمالي الشهر 1" android:textStyle="bold" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <TextView android:id="@+id/txt14" android:text="إجمالي الشهر 2" android:textStyle="bold" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <EditText android:id="@+id/txt15" android:enabled="false" android:textColor="#000" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <EditText android:id="@+id/txt16" android:enabled="false" android:textColor="#000" android:layout_width="0dp" android:layout_columnWeight="1"/>
+
+            <TextView android:id="@+id/txt20" android:text="إجمالي السنة 1" android:textStyle="bold" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <TextView android:id="@+id/txt21" android:text="إجمالي السنة 2" android:textStyle="bold" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <EditText android:id="@+id/txt18" android:enabled="false" android:textColor="#000" android:layout_width="0dp" android:layout_columnWeight="1"/>
+            <EditText android:id="@+id/txt19" android:enabled="false" android:textColor="#000" android:layout_width="0dp" android:layout_columnWeight="1"/>
+        </GridLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+            <Button android:id="@+id/btnExportPdf" android:text="حفظ كـ PDF" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:backgroundTint="#D32F2F" android:textColor="#FFF"/>
+            <Button android:id="@+id/btnExportExcel" android:text="تصدير Excel" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:backgroundTint="#1B5E20" android:textColor="#FFF"/>
+        </LinearLayout>
+
+        <ListView
+            android:id="@+id/listViewRecords"
+            android:layout_width="match_parent"
+            android:layout_height="260dp"
+            android:layout_marginTop="10dp"
+            android:background="#FFFFFF"/>
+
+    </LinearLayout>
+</ScrollView>
