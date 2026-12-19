@@ -25,15 +25,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.max
 
-/**
- * تصدير الجدول الحالي إلى PDF بنفس مظهر الجدول في الواجهة:
- * عنوان أزرق داكن بنص أبيض، صفوف متبادلة (أبيض / رمادي فاتح)، خطوط فاصلة، نص موسّط،
- * أعمدة بعرض يتناسب مع محتواها، التفاف للنص الطويل، وتكرار صف العنوان في كل صفحة.
- * اتجاه الأعمدة يتبع اتجاه الشاشة (عربي: العمود الأول على اليمين).
- *
- * الحفظ: Android 10+ عبر MediaStore في Download/Accounting بلا أذونات،
- * وAndroid 9 وما دون في مجلد Download/Accounting (يتطلب إذن الكتابة الذي يطلبه MainActivity).
- */
 object ExportManager {
     private const val PAGE_W = 842          // A4 أفقي (نقطة)
     private const val PAGE_H = 595
@@ -44,6 +35,8 @@ object ExportManager {
     private const val TITLE_H = 62f
     private const val MIN_COL_W = 50f
     private const val MAX_COL_W = 260f
+
+    private const val APP_FOLDER_NAME = "سجل الحسابات الالكتروني"
 
     private val COLOR_HEADER = Color.parseColor("#1A237E")
     private val COLOR_ROW_ALT = Color.parseColor("#F5F7FA")
@@ -71,7 +64,6 @@ object ExportManager {
         }.start()
     }
 
-    // ------------------------------------------------------------------ بناء المستند
     private fun buildDocument(
         sheet: String, headers: List<String>, records: List<AccountingRecord>, rtl: Boolean
     ): PdfDocument {
@@ -88,7 +80,6 @@ object ExportManager {
             List(n) { c -> raw[c].ifBlank { "-" } }
         }
 
-        // عرض كل عمود يتناسب مع أطول نص فيه (بحد أدنى وأقصى) ثم يُمدَّد/يُضغط ليملأ عرض الصفحة
         val desired = FloatArray(n) { c ->
             var m = headerPaint.measureText(head[c])
             for (row in values) m = max(m, cellPaint.measureText(row[c]))
@@ -110,7 +101,6 @@ object ExportManager {
         val headerRow = rowLayout(head, headerPaint, widths)
         val rows = values.map { rowLayout(it, cellPaint, widths) }
 
-        // ترقيم الصفحات (يُحسب مسبقاً لعرض "صفحة س من ص")
         val bottom = PAGE_H - MARGIN - FOOTER_H
         val pages = ArrayList<Pair<Int, Int>>()
         var i = 0
@@ -148,12 +138,10 @@ object ExportManager {
                 y = MARGIN + TITLE_H
             }
             val tableTop = y
-            // صف العنوان
             fill.color = COLOR_HEADER
             canvas.drawRect(MARGIN, y, PAGE_W - MARGIN, y + headerRow.height, fill)
             drawCells(canvas, headerRow, xs, y)
             y += headerRow.height
-            // صفوف البيانات
             for (idx in range.first until range.second) {
                 val row = rows[idx]
                 fill.color = if (idx % 2 == 0) Color.WHITE else COLOR_ROW_ALT
@@ -167,13 +155,11 @@ object ExportManager {
                 canvas.drawText("لا توجد سجلات", PAGE_W / 2f, y + 30f, empty)
                 y += 44f
             }
-            // خطوط الأعمدة والإطار الخارجي
             for (c in 0 until n) {
                 canvas.drawLine(xs[c], tableTop + headerRow.height, xs[c], y, line)
                 canvas.drawLine(xs[c] + widths[c], tableTop + headerRow.height, xs[c] + widths[c], y, line)
             }
             canvas.drawRect(MARGIN, tableTop, PAGE_W - MARGIN, y, line)
-            // التذييل
             canvas.drawText("صفحة ${p + 1} من ${pages.size}", PAGE_W / 2f, PAGE_H - MARGIN / 2f, subPaint)
             doc.finishPage(page)
         }
@@ -200,37 +186,44 @@ object ExportManager {
         }
     }
 
-    // ------------------------------------------------------------------ الحفظ
     private fun fileName(sheet: String): String {
-        val safe = sheet.replace(Regex("[\\\\/:*?\"<>|\\s]+"), "_")
+        val safe = sheet.replace(Regex("[\\/:*?"<>|\s]+"), "_")
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ENGLISH).format(Date())
         return "${safe}_$stamp.pdf"
     }
 
     private fun save(ctx: Context, doc: PdfDocument, name: String): String {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // محاولة الحفظ في المجلد الرئيسي للهاتف باسم التطبيق عبر MediaStore
             val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, name)
-                put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
-                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Accounting")
-                put(MediaStore.Downloads.IS_PENDING, 1)
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "$APP_FOLDER_NAME/")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             val cr = ctx.contentResolver
-            val uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw java.io.IOException("تعذر إنشاء الملف")
+            val uri = try {
+                cr.insert(MediaStore.Files.getContentUri("external"), values)
+            } catch (e: Exception) {
+                // مسار احتياطي داخل Documents/سجل الحسابات الالكتروني في حال قيود النظام
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOCUMENTS}/$APP_FOLDER_NAME")
+                cr.insert(MediaStore.Files.getContentUri("external"), values)
+            } ?: throw java.io.IOException("تعذر إنشاء الملف")
+
             try {
                 cr.openOutputStream(uri)?.use { doc.writeTo(it) } ?: throw java.io.IOException("تعذر فتح الملف للكتابة")
                 values.clear()
-                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
                 cr.update(uri, values, null, null)
             } catch (e: Exception) {
                 cr.delete(uri, null, null)
                 throw e
             }
-            return "Download/Accounting/$name"
+            return "$APP_FOLDER_NAME/$name"
         }
+
         @Suppress("DEPRECATION")
-        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Accounting")
+        val dir = File(Environment.getExternalStorageDirectory(), APP_FOLDER_NAME)
         if (!dir.exists() && !dir.mkdirs()) throw java.io.IOException("تعذر إنشاء المجلد (تحقق من إذن التخزين)")
         val f = File(dir, name)
         FileOutputStream(f).use { doc.writeTo(it) }
