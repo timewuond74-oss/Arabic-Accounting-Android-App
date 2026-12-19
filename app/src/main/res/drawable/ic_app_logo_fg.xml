@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- ظل سفلي ثلاثي الأبعاد -->
+    <path
+        android:fillColor="#78909C"
+        android:pathData="M31,83 L79,83 C82.5,83 85,80.5 85,77 L85,31 L80,27 L80,78 L27,78 Z" />
+
+    <!-- سمك الدفتر الجانبي (تأثير 3D) -->
+    <path
+        android:fillColor="#01579B"
+        android:pathData="M26,24 L76,24 C79.5,24 82,26.5 82,30 L82,76 C82,79.5 79.5,82 76,82 L26,82 Z" />
+
+    <!-- الغلاف الأمامي السماوي اللامع -->
+    <path
+        android:fillColor="#03A9F4"
+        android:pathData="M23,21 L73,21 C76.5,21 79,23.5 79,27 L79,73 C79,76.5 76.5,79 73,79 L23,79 Z" />
+
+    <!-- كعب الدفتر الأيسر -->
+    <path
+        android:fillColor="#0277BD"
+        android:pathData="M23,21 L32,21 L32,79 L23,79 Z" />
+
+    <!-- إضاءة علوية ثلاثية الأبعاد -->
+    <path
+        android:fillColor="#4FC3F7"
+        android:pathData="M32,21 L73,21 C76.5,21 79,23.5 79,27 L79,30 L32,30 Z" />
+
+    <!-- شاشة السجل البيضاء البارزة -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M37,29 L71,29 C72.3,29 73.3,30 73.3,31.3 L73.3,44 C73.3,45.3 72.3,46.3 71,46.3 L37,46.3 C35.7,46.3 34.7,45.3 34.7,44 L34.7,31.3 C34.7,30 35.7,29 37,29 Z" />
+
+    <!-- خطوط بيانات داخل الشاشة -->
+    <path
+        android:fillColor="#0288D1"
+        android:pathData="M39,34.5 L61,34.5 L61,37 L39,37 Z M39,39.5 L52,39.5 L52,42 L39,42 Z" />
+
+    <!-- عملة/أيقونة حسابات ذهبية بارزة 3D -->
+    <path
+        android:fillColor="#E65100"
+        android:pathData="M55,51.5 A12.5,12.5 0 1,0 55,76.5 A12.5,12.5 0 1,0 55,51.5 Z" />
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M53,49.5 A12.5,12.5 0 1,0 53,74.5 A12.5,12.5 0 1,0 53,49.5 Z" />
+    <path
+        android:fillColor="#FFF8E1"
+        android:pathData="M51.7,55 L54.3,55 L54.3,69 L51.7,69 Z M47,60.7 L59,60.7 L59,63.3 L47,63.3 Z" />
+</vector>
