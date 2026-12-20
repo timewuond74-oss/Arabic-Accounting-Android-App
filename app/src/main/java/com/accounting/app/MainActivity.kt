@@ -1,15 +1,20 @@
 package com.accounting.app
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
@@ -28,7 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ivSheetIcon: ImageView
     private lateinit var tableRecords: TableLayout
     private lateinit var dbHelper: DatabaseHelper
-    private var currentSheet = "تعيينات"
+    private var currentSheet = "الايداع والسحب"
     private var currentHeaders = listOf<String>()
     private var selectedRecordId: Int? = null
     private var selectedRowView: TableRow? = null
@@ -39,7 +44,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         dbHelper = DatabaseHelper(this)
         initViews()
-        applyModernRoundedStyles()
+        applyInteractiveRoundedStyles()
         setupSpinners()
         setupButtons()
         setupAutoDateListeners()
@@ -62,45 +67,62 @@ class MainActivity : AppCompatActivity() {
         txtInputs.forEach { it.gravity = Gravity.CENTER }
     }
 
-    private fun applyModernRoundedStyles() {
-        fun createRoundedDrawable(bgColor: String, strokeColor: String = "#0288D1", radius: Float = 28f): GradientDrawable {
-            return GradientDrawable().apply {
+    @SuppressLint("ClickableViewAccessibility")
+    private fun applyInteractiveRoundedStyles() {
+        fun createInteractiveDrawable(normalColor: String, pressedColor: String, strokeColor: String, radius: Float = 24f): android.graphics.drawable.Drawable {
+            val normalDrawable = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = radius
-                setColor(Color.parseColor(bgColor))
+                setColor(Color.parseColor(normalColor))
                 setStroke(3, Color.parseColor(strokeColor))
+            }
+            val pressedDrawable = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radius
+                setColor(Color.parseColor(pressedColor))
+                setStroke(3, Color.WHITE)
+            }
+            val states = StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_pressed), pressedDrawable)
+                addState(intArrayOf(), normalDrawable)
+            }
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                RippleDrawable(ColorStateList.valueOf(Color.parseColor("#66FFFFFF")), states, normalDrawable)
+            } else {
+                states
+            }
+        }
+
+        fun makeButtonTactile(btn: Button, normal: String, pressed: String, stroke: String, radius: Float = 24f) {
+            btn.background = createInteractiveDrawable(normal, pressed, stroke, radius)
+            btn.setTextColor(Color.WHITE)
+            btn.elevation = 6f
+            btn.setOnTouchListener { v, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        v.animate().scaleX(0.93f).scaleY(0.93f).setDuration(80).start()
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(100).start()
+                    }
+                }
+                false
             }
         }
 
         val skyBlue = "#03A9F4"
+        val skyBlueDark = "#0277BD"
 
-        findViewById<Button>(R.id.btnSearch).apply {
-            background = createRoundedDrawable(skyBlue, "#0277BD", 24f)
-            setTextColor(Color.WHITE)
-        }
-        findViewById<Spinner>(R.id.cmbSheets).apply {
-            background = createRoundedDrawable(skyBlue, "#0277BD", 26f)
-        }
+        makeButtonTactile(findViewById(R.id.btnSearch), skyBlue, "#0288D1", skyBlueDark, 24f)
+        makeButtonTactile(findViewById(R.id.btnClear), "#5E35B1", "#4527A0", "#311B92", 24f)
+        makeButtonTactile(findViewById(R.id.btnAdd), "#2E7D32", "#1B5E20", "#144D18", 24f)
+        makeButtonTactile(findViewById(R.id.btnEdit), "#F57C00", "#E65100", "#BF360C", 24f)
+        makeButtonTactile(findViewById(R.id.btnDelete), "#C62828", "#8E0000", "#7F0000", 24f)
+        makeButtonTactile(findViewById(R.id.btnExportPdf), "#1565C0", "#0D47A1", "#082E6B", 28f)
 
-        findViewById<Button>(R.id.btnAdd).apply {
-            background = createRoundedDrawable("#2E7D32", "#1B5E20", 24f)
-            setTextColor(Color.WHITE)
-        }
-        findViewById<Button>(R.id.btnEdit).apply {
-            background = createRoundedDrawable("#F57C00", "#E65100", 24f)
-            setTextColor(Color.WHITE)
-        }
-        findViewById<Button>(R.id.btnDelete).apply {
-            background = createRoundedDrawable("#C62828", "#B71C1C", 24f)
-            setTextColor(Color.WHITE)
-        }
-        findViewById<Button>(R.id.btnExportPdf).apply {
-            background = createRoundedDrawable("#1565C0", "#0D47A1", 28f)
-            setTextColor(Color.WHITE)
-        }
-
-        findViewById<Spinner>(R.id.cmbMonth).background = createRoundedDrawable("#E1F5FE", skyBlue, 22f)
-        findViewById<Spinner>(R.id.cmbYear).background = createRoundedDrawable("#E1F5FE", skyBlue, 22f)
+        findViewById<Spinner>(R.id.cmbSheets).background = createInteractiveDrawable(skyBlue, "#0288D1", skyBlueDark, 26f)
+        findViewById<Spinner>(R.id.cmbMonth).background = createInteractiveDrawable("#E1F5FE", "#B3E5FC", skyBlue, 22f)
+        findViewById<Spinner>(R.id.cmbYear).background = createInteractiveDrawable("#E1F5FE", "#B3E5FC", skyBlue, 22f)
     }
 
     private fun setupAutoDateListeners() {
@@ -125,6 +147,12 @@ class MainActivity : AppCompatActivity() {
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
     private fun setupButtons() {
+        findViewById<Button>(R.id.btnClear).setOnClickListener {
+            clearFields()
+            findViewById<EditText>(R.id.etSearch).text.clear()
+            refreshTableAndTotals()
+            toast("تم مسح الحقول")
+        }
         findViewById<Button>(R.id.btnAdd).setOnClickListener {
             if (txtInputs.all { it.text.toString().isBlank() }) {
                 toast("أدخل بيانات السجل أولاً")
@@ -166,7 +194,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupSpinners() {
-        val sheets = arrayOf("تعيينات", "الايداع والسحب", "الحركة اليومية", "المصروفات", "البترول", "الديزل")
+        val sheets = arrayOf("الايداع والسحب", "الحركة اليومية", "المصروفات", "التغذية", "البترول", "الديزل")
         val months = arrayOf("01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12")
         val years = arrayOf("2025", "2026", "2027", "2028", "2029", "2030")
         val cmbSheets = findViewById<Spinner>(R.id.cmbSheets)
@@ -177,6 +205,8 @@ class MainActivity : AppCompatActivity() {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = super.getView(position, convertView, parent) as TextView
                 view.gravity = Gravity.CENTER
+                view.textAlignment = View.TEXT_ALIGNMENT_CENTER
+                view.setPadding(0, 0, 0, 0)
                 view.setTextColor(Color.WHITE)
                 view.setTypeface(null, Typeface.BOLD)
                 view.textSize = 15f
@@ -186,6 +216,7 @@ class MainActivity : AppCompatActivity() {
             override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = super.getDropDownView(position, convertView, parent) as TextView
                 view.gravity = Gravity.CENTER
+                view.textAlignment = View.TEXT_ALIGNMENT_CENTER
                 view.setTypeface(null, Typeface.BOLD)
                 view.textSize = 15f
                 return view
@@ -197,17 +228,19 @@ class MainActivity : AppCompatActivity() {
                 override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                     val view = super.getView(position, convertView, parent) as TextView
                     view.gravity = Gravity.CENTER
+                    view.textAlignment = View.TEXT_ALIGNMENT_CENTER
+                    view.setPadding(0, 0, 0, 0)
                     view.setTypeface(null, Typeface.BOLD)
-                    view.textSize = 16f
-                    view.setTextColor(Color.parseColor("#01579B"))
+                    view.textSize = 14f
                     return view
                 }
 
                 override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
                     val view = super.getDropDownView(position, convertView, parent) as TextView
                     view.gravity = Gravity.CENTER
+                    view.textAlignment = View.TEXT_ALIGNMENT_CENTER
                     view.setTypeface(null, Typeface.BOLD)
-                    view.textSize = 16f
+                    view.textSize = 15f
                     return view
                 }
             }
@@ -239,14 +272,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateInteractiveSheetIcon(sheetName: String) {
         val iconRes = when (sheetName) {
-            "تعيينات" -> R.drawable.ic_sheet_taeenat
+            "التغذية" -> R.drawable.ic_sheet_taeenat
             "الايداع والسحب" -> R.drawable.ic_sheet_bank
             "الحركة اليومية" -> R.drawable.ic_sheet_daily
             "المصروفات" -> R.drawable.ic_sheet_expenses
             "البترول", "الديزل" -> R.drawable.ic_sheet_fuel_pump
-            else -> R.drawable.ic_sheet_taeenat
+            else -> R.drawable.ic_sheet_bank
         }
         ivSheetIcon.setImageResource(iconRes)
+        ivSheetIcon.scaleX = 0.7f
+        ivSheetIcon.scaleY = 0.7f
+        ivSheetIcon.animate().scaleX(1f).scaleY(1f).setDuration(220).start()
     }
 
     private fun recalculateSheetAndRefresh() {
@@ -313,7 +349,7 @@ class MainActivity : AppCompatActivity() {
         clearFields()
         updateInteractiveSheetIcon(s)
         currentHeaders = when (s) {
-            "تعيينات" -> listOf("التاريخ", "نوع الخصلة", "الكمية المستلمة", "الكمية المنصرفة", "مخزون", "ملاحظات")
+            "التغذية" -> listOf("التاريخ", "نوع الخصلة", "الكمية المستلمة", "الكمية المنصرفة", "مخزون", "ملاحظات")
             "المصروفات" -> listOf("التاريخ", "المشتروات", "مبلغ المشتروات", "المدفوعات", "مبلغ المدفوعات", "اجمالي اليوم")
             "الحركة اليومية" -> listOf("التاريخ", "المبالغ الواردة", "جهة التوريد", "المبالغ المنصرفة", "الجهة المستفيدة", "المتبقي")
             "الديزل", "البترول" -> listOf("التاريخ", "الكمية المستلمة", "الكمية المنصرفة", "الجهة المستفيدة", "رقم القيد", "اجمالي المتبقي")
@@ -322,7 +358,7 @@ class MainActivity : AppCompatActivity() {
         }
         for (i in 0..5) lblHeaders[i].text = currentHeaders[i]
         val t = when (s) {
-            "تعيينات" -> Pair("إجمالي المستلم", "إجمالي المنصرف")
+            "التغذية" -> Pair("إجمالي المستلم", "إجمالي المنصرف")
             "المصروفات" -> Pair("إجمالي المشتروات", "إجمالي المدفوعات")
             "الحركة اليومية" -> Pair("إجمالي الوارد", "إجمالي المنصرف")
             "الديزل", "البترول" -> Pair("إجمالي المستلم", "إجمالي المنصرف")
