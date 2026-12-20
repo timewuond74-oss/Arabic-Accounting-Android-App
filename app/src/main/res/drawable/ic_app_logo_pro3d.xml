@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="140dp"
+    android:height="140dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <!-- هالة ظل ناعمة أسفل الأيقونة -->
+    <path android:pathData="M24,104 C24,100 96,100 96,104 C96,108 24,108 24,104 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="60"
+                android:centerY="104"
+                android:gradientRadius="36"
+                android:type="radial">
+                <item android:color="#4001579B" android:offset="0.0" />
+                <item android:color="#0001579B" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- القاعدة الزرقاء الداكنة ثلاثية الأبعاد (العمق السفلي والجانبي) -->
+    <path android:pathData="M22,22 L94,22 C100.6,22 106,27.4 106,34 L106,90 C106,96.6 100.6,102 94,102 L22,102 C15.4,102 10,96.6 10,90 L10,34 C10,27.4 15.4,22 22,22 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:angle="135"
+                android:startColor="#0277BD"
+                android:endColor="#013A63"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- الجسم الرئيسي المائل قليلاً لإعطاء بروز 3D احترافي -->
+    <path android:pathData="M18,16 L90,16 C96.6,16 102,21.4 102,28 L102,84 C102,90.6 96.6,96 90,96 L18,96 C11.4,96 6,90.6 6,84 L6,28 C6,21.4 11.4,16 18,16 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:angle="135"
+                android:startColor="#29B6F6"
+                android:centerColor="#0288D1"
+                android:endColor="#01579B"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- لمعة زجاجية علوية (Glass Highlight) -->
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M18,16 L90,16 C96.6,16 102,21.4 102,28 L102,42 C72,54 34,54 6,42 L6,28 C6,21.4 11.4,16 18,16 Z" />
+
+    <!-- إطار داخلي مضيء -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#66E1F5FE"
+        android:strokeWidth="1.5"
+        android:pathData="M19,18 L89,18 C95,18 100,23 100,29 L100,83 C100,89 95,94 89,94 L19,94 C13,94 8,89 8,83 L8,29 C8,23 13,18 19,18 Z" />
+
+    <!-- بطاقة بيضاء بارزة في المنتصف تمثل السجل الإلكتروني -->
+    <path
+        android:fillColor="#26000000"
+        android:pathData="M24,30 L86,30 C89.3,30 92,32.7 92,36 L92,78 C92,81.3 89.3,84 86,84 L24,84 C20.7,84 18,81.3 18,78 L18,36 C18,32.7 20.7,30 24,30 Z" />
+
+    <path android:pathData="M22,27 L84,27 C87.3,27 90,29.7 90,33 L90,75 C90,78.3 87.3,81 84,81 L22,81 C18.7,81 16,78.3 16,75 L16,33 C16,29.7 18.7,27 22,27 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:angle="90"
+                android:startColor="#FFFFFF"
+                android:endColor="#E1F5FE"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- شريط علوي سماوي داخل البطاقة -->
+    <path
+        android:fillColor="#03A9F4"
+        android:pathData="M22,27 L84,27 C87.3,27 90,29.7 90,33 L90,38 L16,38 L16,33 C16,29.7 18.7,27 22,27 Z" />
+
+    <!-- أعمدة رسم بياني مالي ثلاثية الأبعاد داخل السجل -->
+    <!-- العمود 1 -->
+    <path android:pathData="M25,62 L33,62 L33,73 L25,73 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:angle="90" android:startColor="#4FC3F7" android:endColor="#0288D1" android:type="linear" />
+        </aapt:attr>
+    </path>
+    <!-- العمود 2 -->
+    <path android:pathData="M37,53 L45,53 L45,73 L37,73 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:angle="90" android:startColor="#29B6F6" android:endColor="#0277BD" android:type="linear" />
+        </aapt:attr>
+    </path>
+    <!-- العمود 3 -->
+    <path android:pathData="M49,44 L57,44 L57,73 L49,73 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:angle="90" android:startColor="#03A9F4" android:endColor="#01579B" android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- خطوط بيانات محاسبية أنيقة -->
+    <path
+        android:fillColor="#90CAF9"
+        android:pathData="M62,46 L82,46 C83.1,46 84,46.9 84,48 C84,49.1 83.1,50 82,50 L62,50 C60.9,50 60,49.1 60,48 C60,46.9 60.9,46 62,46 Z" />
+    <path
+        android:fillColor="#B3E5FC"
+        android:pathData="M62,54 L76,54 C77.1,54 78,54.9 78,56 C78,57.1 77.1,58 76,58 L62,58 C60.9,58 60,57.1 60,56 C60,54.9 60.9,54 62,54 Z" />
+
+    <!-- عملة ذهبية 3D بارزة في الزاوية السفلية اليمنى -->
+    <!-- ظل العملة -->
+    <path
+        android:fillColor="#33000000"
+        android:pathData="M84,65 A17,17 0 1,0 84,99 A17,17 0 1,0 84,65 Z" />
+    <!-- حافة العملة الذهبية (السمك 3D) -->
+    <path
+        android:fillColor="#E65100"
+        android:pathData="M83,63 A17,17 0 1,0 83,97 A17,17 0 1,0 83,63 Z" />
+    <!-- وجه العملة الذهبي المتدرج -->
+    <path android:pathData="M81,61 A17,17 0 1,0 81,95 A17,17 0 1,0 81,61 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:angle="135"
+                android:startColor="#FFE082"
+                android:centerColor="#FFB300"
+                android:endColor="#FF8F00"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <!-- حلقة داخلية للعملة -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF8E1"
+        android:strokeWidth="1.2"
+        android:pathData="M81,64.5 A13.5,13.5 0 1,0 81,91.5 A13.5,13.5 0 1,0 81,64.5 Z" />
+    <!-- علامة الحساب/الرصيد (+) الذهبية اللامعة -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M79.5,71 L82.5,71 L82.5,85 L79.5,85 Z M74,76.5 L88,76.5 L88,79.5 L74,79.5 Z" />
+</vector>
