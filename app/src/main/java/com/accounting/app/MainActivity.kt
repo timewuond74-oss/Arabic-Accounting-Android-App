@@ -11,6 +11,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -24,9 +25,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtMonthVal1: EditText; private lateinit var txtMonthVal2: EditText
     private lateinit var txtYearVal1: EditText; private lateinit var txtYearVal2: EditText
     private lateinit var txtYearTitle1: TextView; private lateinit var txtYearTitle2: TextView
+    private lateinit var ivSheetIcon: ImageView
     private lateinit var tableRecords: TableLayout
     private lateinit var dbHelper: DatabaseHelper
-    private var currentSheet = "العملاء"
+    private var currentSheet = "تعيينات"
     private var currentHeaders = listOf<String>()
     private var selectedRecordId: Int? = null
     private var selectedRowView: TableRow? = null
@@ -53,11 +55,15 @@ class MainActivity : AppCompatActivity() {
         txtMonthVal1 = findViewById(R.id.txt15); txtMonthVal2 = findViewById(R.id.txt16)
         txtYearVal1 = findViewById(R.id.txt18); txtYearVal2 = findViewById(R.id.txt19)
         txtYearTitle1 = findViewById(R.id.txt20); txtYearTitle2 = findViewById(R.id.txt21)
+        ivSheetIcon = findViewById(R.id.ivSheetIcon)
         tableRecords = findViewById(R.id.tableRecords)
+
+        lblHeaders.forEach { it.gravity = Gravity.CENTER }
+        txtInputs.forEach { it.gravity = Gravity.CENTER }
     }
 
     private fun applyModernRoundedStyles() {
-        fun createRoundedDrawable(bgColor: String, strokeColor: String = "#0288D1", radius: Float = 35f): GradientDrawable {
+        fun createRoundedDrawable(bgColor: String, strokeColor: String = "#0288D1", radius: Float = 28f): GradientDrawable {
             return GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = radius
@@ -69,36 +75,32 @@ class MainActivity : AppCompatActivity() {
         val skyBlue = "#03A9F4"
 
         findViewById<Button>(R.id.btnSearch).apply {
-            background = createRoundedDrawable(skyBlue, "#0277BD")
+            background = createRoundedDrawable(skyBlue, "#0277BD", 24f)
             setTextColor(Color.WHITE)
         }
         findViewById<Spinner>(R.id.cmbSheets).apply {
-            background = createRoundedDrawable(skyBlue, "#0277BD")
+            background = createRoundedDrawable(skyBlue, "#0277BD", 26f)
         }
 
         findViewById<Button>(R.id.btnAdd).apply {
-            background = createRoundedDrawable("#2E7D32", "#1B5E20")
+            background = createRoundedDrawable("#2E7D32", "#1B5E20", 24f)
             setTextColor(Color.WHITE)
         }
         findViewById<Button>(R.id.btnEdit).apply {
-            background = createRoundedDrawable("#F57C00", "#E65100")
+            background = createRoundedDrawable("#F57C00", "#E65100", 24f)
             setTextColor(Color.WHITE)
         }
         findViewById<Button>(R.id.btnDelete).apply {
-            background = createRoundedDrawable("#C62828", "#B71C1C")
-            setTextColor(Color.WHITE)
-        }
-        findViewById<Button>(R.id.btnClear).apply {
-            background = createRoundedDrawable("#546E7A", "#37474F")
+            background = createRoundedDrawable("#C62828", "#B71C1C", 24f)
             setTextColor(Color.WHITE)
         }
         findViewById<Button>(R.id.btnExportPdf).apply {
-            background = createRoundedDrawable("#1565C0", "#0D47A1")
+            background = createRoundedDrawable("#1565C0", "#0D47A1", 28f)
             setTextColor(Color.WHITE)
         }
 
-        findViewById<Spinner>(R.id.cmbMonth).background = createRoundedDrawable("#E1F5FE", skyBlue, 25f)
-        findViewById<Spinner>(R.id.cmbYear).background = createRoundedDrawable("#E1F5FE", skyBlue, 25f)
+        findViewById<Spinner>(R.id.cmbMonth).background = createRoundedDrawable("#E1F5FE", skyBlue, 22f)
+        findViewById<Spinner>(R.id.cmbYear).background = createRoundedDrawable("#E1F5FE", skyBlue, 22f)
     }
 
     private fun setupAutoDateListeners() {
@@ -129,7 +131,9 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             dbHelper.insertRecord(currentInputsRecord())
-            clearFields(); recalculateSheetAndRefresh(); toast("تمت الإضافة بنجاح")
+            clearFields()
+            recalculateSheetAndRefresh()
+            toast("تمت الإضافة وتصفير الحقول")
         }
         findViewById<Button>(R.id.btnEdit).setOnClickListener {
             val id = selectedRecordId
@@ -138,7 +142,9 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             dbHelper.updateRecord(currentInputsRecord(id))
-            clearFields(); recalculateSheetAndRefresh(); toast("تم التعديل بنجاح")
+            clearFields()
+            recalculateSheetAndRefresh()
+            toast("تم التعديل وتصفير الحقول")
         }
         findViewById<Button>(R.id.btnDelete).setOnClickListener {
             val id = selectedRecordId
@@ -146,33 +152,78 @@ class MainActivity : AppCompatActivity() {
                 toast("اضغط على صف في الجدول أولاً")
                 return@setOnClickListener
             }
-            dbHelper.deleteRecord(id); clearFields(); recalculateSheetAndRefresh(); toast("تم الحذف بنجاح")
+            dbHelper.deleteRecord(id)
+            clearFields()
+            recalculateSheetAndRefresh()
+            toast("تم الحذف وتصفير الحقول")
         }
-        findViewById<Button>(R.id.btnSearch).setOnClickListener { refreshTableAndTotals(findViewById<EditText>(R.id.etSearch).text.toString().trim()) }
-        findViewById<Button>(R.id.btnClear).setOnClickListener { clearFields(); findViewById<EditText>(R.id.etSearch).text.clear(); refreshTableAndTotals() }
-        findViewById<Button>(R.id.btnExportPdf).setOnClickListener { ExportManager.exportToPdf(this, currentSheet, currentHeaders, currentRecordsList) }
+        findViewById<Button>(R.id.btnSearch).setOnClickListener {
+            refreshTableAndTotals(findViewById<EditText>(R.id.etSearch).text.toString().trim())
+        }
+        findViewById<Button>(R.id.btnExportPdf).setOnClickListener {
+            ExportManager.exportToPdf(this, currentSheet, currentHeaders, currentRecordsList)
+        }
     }
 
     private fun setupSpinners() {
-        val sheets = arrayOf("العملاء", "الايداع والسحب", "الحركة اليومية", "المصروفات", "البترول", "الديزل")
+        val sheets = arrayOf("تعيينات", "الايداع والسحب", "الحركة اليومية", "المصروفات", "البترول", "الديزل")
         val months = arrayOf("01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12")
         val years = arrayOf("2025", "2026", "2027", "2028", "2029", "2030")
-        val cmbSheets = findViewById<Spinner>(R.id.cmbSheets); val cmbMonth = findViewById<Spinner>(R.id.cmbMonth); val cmbYear = findViewById<Spinner>(R.id.cmbYear)
+        val cmbSheets = findViewById<Spinner>(R.id.cmbSheets)
+        val cmbMonth = findViewById<Spinner>(R.id.cmbMonth)
+        val cmbYear = findViewById<Spinner>(R.id.cmbYear)
 
-        cmbSheets.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, sheets)
-        cmbMonth.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, months)
-        cmbYear.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, years)
+        val sheetsAdapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, sheets) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = super.getView(position, convertView, parent) as TextView
+                view.gravity = Gravity.CENTER
+                view.setTextColor(Color.WHITE)
+                view.setTypeface(null, Typeface.BOLD)
+                view.textSize = 15f
+                return view
+            }
 
-        val cal = Calendar.getInstance(); cmbMonth.setSelection(cal.get(Calendar.MONTH))
-        val yIdx = years.indexOf(cal.get(Calendar.YEAR).toString()); if (yIdx >= 0) cmbYear.setSelection(yIdx)
+            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = super.getDropDownView(position, convertView, parent) as TextView
+                view.gravity = Gravity.CENTER
+                view.setTypeface(null, Typeface.BOLD)
+                view.textSize = 15f
+                return view
+            }
+        }
+
+        fun createDateAdapter(items: Array<String>): ArrayAdapter<String> {
+            return object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, items) {
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                    val view = super.getView(position, convertView, parent) as TextView
+                    view.gravity = Gravity.CENTER
+                    view.setTypeface(null, Typeface.BOLD)
+                    view.textSize = 16f
+                    view.setTextColor(Color.parseColor("#01579B"))
+                    return view
+                }
+
+                override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
+                    val view = super.getDropDownView(position, convertView, parent) as TextView
+                    view.gravity = Gravity.CENTER
+                    view.setTypeface(null, Typeface.BOLD)
+                    view.textSize = 16f
+                    return view
+                }
+            }
+        }
+
+        cmbSheets.adapter = sheetsAdapter
+        cmbMonth.adapter = createDateAdapter(months)
+        cmbYear.adapter = createDateAdapter(years)
+
+        val cal = Calendar.getInstance()
+        cmbMonth.setSelection(cal.get(Calendar.MONTH))
+        val yIdx = years.indexOf(cal.get(Calendar.YEAR).toString())
+        if (yIdx >= 0) cmbYear.setSelection(yIdx)
 
         cmbSheets.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                (v as? TextView)?.apply {
-                    setTextColor(Color.WHITE)
-                    setTypeface(null, Typeface.BOLD)
-                    gravity = Gravity.CENTER
-                }
                 if (sheets[pos] != currentSheet) updateSheetHeaders(sheets[pos])
             }
             override fun onNothingSelected(p: AdapterView<*>?) {}
@@ -181,8 +232,21 @@ class MainActivity : AppCompatActivity() {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { refreshTableAndTotals() }
             override fun onNothingSelected(p: AdapterView<*>?) {}
         }
-        cmbMonth.onItemSelectedListener = dL; cmbYear.onItemSelectedListener = dL
+        cmbMonth.onItemSelectedListener = dL
+        cmbYear.onItemSelectedListener = dL
         updateSheetHeaders(currentSheet)
+    }
+
+    private fun updateInteractiveSheetIcon(sheetName: String) {
+        val iconRes = when (sheetName) {
+            "تعيينات" -> R.drawable.ic_sheet_taeenat
+            "الايداع والسحب" -> R.drawable.ic_sheet_bank
+            "الحركة اليومية" -> R.drawable.ic_sheet_daily
+            "المصروفات" -> R.drawable.ic_sheet_expenses
+            "البترول", "الديزل" -> R.drawable.ic_sheet_fuel_pump
+            else -> R.drawable.ic_sheet_taeenat
+        }
+        ivSheetIcon.setImageResource(iconRes)
     }
 
     private fun recalculateSheetAndRefresh() {
@@ -197,18 +261,20 @@ class MainActivity : AppCompatActivity() {
         val all = dbHelper.getRecordsBySheet(currentSheet, "")
         val y = findViewById<Spinner>(R.id.cmbYear).selectedItem?.toString() ?: "2026"
         val m = findViewById<Spinner>(R.id.cmbMonth).selectedItem?.toString() ?: "01"
-        val monthRecords = if (currentSheet == "العملاء") all else all.filter { matchesMonthYear(it.col1, m, y) }
+        val monthRecords = all.filter { matchesMonthYear(it.col1, m, y) }
         val mTot = AccountingEngine.calculateTotals(currentSheet, monthRecords, y)
-        txtMonthVal1.setText(String.format(Locale.ENGLISH, "%.2f", mTot.first)); txtMonthVal2.setText(String.format(Locale.ENGLISH, "%.2f", mTot.second))
+        txtMonthVal1.setText(String.format(Locale.ENGLISH, "%.2f", mTot.first))
+        txtMonthVal2.setText(String.format(Locale.ENGLISH, "%.2f", mTot.second))
         val yTot = AccountingEngine.calculateTotals(currentSheet, all, y)
-        txtYearVal1.setText(String.format(Locale.ENGLISH, "%.2f", yTot.first)); txtYearVal2.setText(String.format(Locale.ENGLISH, "%.2f", yTot.second))
+        txtYearVal1.setText(String.format(Locale.ENGLISH, "%.2f", yTot.first))
+        txtYearVal2.setText(String.format(Locale.ENGLISH, "%.2f", yTot.second))
     }
 
     private fun matchesMonthYear(date: String, month: String, year: String): Boolean {
         val ascii = date.map { c ->
             when (c) {
-                in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
-                in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
+                in '٠'..'٩' -> '0' + (c - '٠')
+                in '۰'..'۹' -> '0' + (c - '۰')
                 else -> c
             }
         }.joinToString("")
@@ -243,9 +309,11 @@ class MainActivity : AppCompatActivity() {
     private fun clearFields() { txtInputs.forEach { it.text.clear() }; selectedRecordId = null; selectedRowView = null }
 
     private fun updateSheetHeaders(s: String) {
-        currentSheet = s; clearFields()
+        currentSheet = s
+        clearFields()
+        updateInteractiveSheetIcon(s)
         currentHeaders = when (s) {
-            "العملاء" -> listOf("اسم العميل", "رقم هاتف العميل", "عنوان العميل", "دائن", "مديون", "ملاحظات")
+            "تعيينات" -> listOf("التاريخ", "نوع الخصلة", "الكمية المستلمة", "الكمية المنصرفة", "مخزون", "ملاحظات")
             "المصروفات" -> listOf("التاريخ", "المشتروات", "مبلغ المشتروات", "المدفوعات", "مبلغ المدفوعات", "اجمالي اليوم")
             "الحركة اليومية" -> listOf("التاريخ", "المبالغ الواردة", "جهة التوريد", "المبالغ المنصرفة", "الجهة المستفيدة", "المتبقي")
             "الديزل", "البترول" -> listOf("التاريخ", "الكمية المستلمة", "الكمية المنصرفة", "الجهة المستفيدة", "رقم القيد", "اجمالي المتبقي")
@@ -254,7 +322,7 @@ class MainActivity : AppCompatActivity() {
         }
         for (i in 0..5) lblHeaders[i].text = currentHeaders[i]
         val t = when (s) {
-            "العملاء" -> Pair("إجمالي الدائن", "إجمالي المديون")
+            "تعيينات" -> Pair("إجمالي المستلم", "إجمالي المنصرف")
             "المصروفات" -> Pair("إجمالي المشتروات", "إجمالي المدفوعات")
             "الحركة اليومية" -> Pair("إجمالي الوارد", "إجمالي المنصرف")
             "الديزل", "البترول" -> Pair("إجمالي المستلم", "إجمالي المنصرف")
