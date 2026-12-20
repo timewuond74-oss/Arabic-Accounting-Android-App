@@ -1,10 +1,11 @@
 package com.accounting.app
+
 import java.text.SimpleDateFormat
 import java.util.*
 
 object AccountingEngine {
     fun getAutoDate(sheetName: String, currentCol1: String, col2: String, col3: String): String {
-        if (sheetName == "العملاء" || currentCol1.isNotEmpty()) return currentCol1
+        if (currentCol1.isNotEmpty()) return currentCol1
         if (col2.isNotEmpty() || col3.isNotEmpty()) return SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date())
         return ""
     }
@@ -39,7 +40,10 @@ object AccountingEngine {
                 "المصروفات" -> rec.copy(col6 = String.format(Locale.ENGLISH, "%.2f", expMap[d] ?: 0.0))
                 "الحركة اليومية" -> rec.copy(col6 = String.format(Locale.ENGLISH, "%.2f", (movInMap[d] ?: 0.0) - (movOutMap[d] ?: 0.0)))
                 "الديزل", "البترول" -> rec.copy(col6 = String.format(Locale.ENGLISH, "%.2f", (fuelInMap[d] ?: 0.0) - (fuelOutMap[d] ?: 0.0)))
-                "الايداع والسحب" -> { continuousBalance += (c3 - c4); rec.copy(col5 = String.format(Locale.ENGLISH, "%.2f", continuousBalance)) }
+                "الايداع والسحب", "تعيينات" -> {
+                    continuousBalance += (c3 - c4)
+                    rec.copy(col5 = String.format(Locale.ENGLISH, "%.2f", continuousBalance))
+                }
                 else -> rec
             }
             updatedList.add(pRec)
@@ -48,15 +52,14 @@ object AccountingEngine {
     }
 
     fun calculateTotals(sheetName: String, records: List<AccountingRecord>, filterPrefix: String): Pair<Double, Double> {
-        val list = if (sheetName == "العملاء" || filterPrefix.isEmpty()) records else records.filter { it.col1.startsWith(filterPrefix) }
+        val list = if (filterPrefix.isEmpty()) records else records.filter { it.col1.startsWith(filterPrefix) }
         var s1 = 0.0; var s2 = 0.0
         for (r in list) {
             when (sheetName) {
-                "العملاء" -> { s1 += r.col4.toDoubleOrNull() ?: 0.0; s2 += r.col5.toDoubleOrNull() ?: 0.0 }
                 "المصروفات" -> { s1 += r.col3.toDoubleOrNull() ?: 0.0; s2 += r.col5.toDoubleOrNull() ?: 0.0 }
                 "الحركة اليومية" -> { s1 += r.col2.toDoubleOrNull() ?: 0.0; s2 += r.col4.toDoubleOrNull() ?: 0.0 }
                 "الديزل", "البترول" -> { s1 += r.col2.toDoubleOrNull() ?: 0.0; s2 += r.col3.toDoubleOrNull() ?: 0.0 }
-                "الايداع والسحب" -> { s1 += r.col3.toDoubleOrNull() ?: 0.0; s2 += r.col4.toDoubleOrNull() ?: 0.0 }
+                "الايداع والسحب", "تعيينات" -> { s1 += r.col3.toDoubleOrNull() ?: 0.0; s2 += r.col4.toDoubleOrNull() ?: 0.0 }
             }
         }
         return Pair(s1, s2)
